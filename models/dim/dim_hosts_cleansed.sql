@@ -15,7 +15,7 @@ SELECT
         host_name,
         'Anonymous'
     ) AS host_name,
-    is_superhost,
+    IFF(is_superhost = 't', TRUE, FALSE) as is_superhost,
     created_at,
     updated_at
 FROM
