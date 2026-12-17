@@ -27,7 +27,7 @@ models:
                 values: ['Entire home/apt', 'Private room', 'Shared room', 'Hotel room']
 
       - name: minimum_nights
-        description: '{{ doc("dim_listing_cleansed__minimum_nights") }}'
+        description: "Minimum number of nights required to book the listing."
         data_tests:
           - positive_values
 
