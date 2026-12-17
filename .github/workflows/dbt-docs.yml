@@ -59,6 +59,10 @@ jobs:
         run: dbt deps
 
       - name: Generar documentación
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
         run: dbt docs generate
 
       - name: Preparar GitHub Pages
