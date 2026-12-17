@@ -1,0 +1,81 @@
+name: Publicar documentación dbt
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - IprietoStem-patch-1
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dbt
+        run: |
+          pip install "dbt-snowflake>=1.10,<1.11"
+
+      - name: Configurar conexión Snowflake
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+        run: |
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml <<'EOF'
+          airbnb:
+            target: dev
+            outputs:
+              dev:
+                type: snowflake
+                account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+                user: "{{ env_var('SNOWFLAKE_USER') }}"
+                password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+                role: TRANSFORM
+                database: AIRBNB
+                warehouse: COMPUTE_WH
+                schema: DEV
+                threads: 4
+          EOF
+
+      - name: Instalar dependencias
+        run: dbt deps
+
+      - name: Generar documentación
+        run: dbt docs generate
+
+      - name: Preparar GitHub Pages
+        run: |
+          mkdir -p public
+          cp target/index.html public/
+          cp target/manifest.json public/
+          cp target/catalog.json public/
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir documentación
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publicar documentación
+        id: deployment
+        uses: actions/deploy-pages@v4
